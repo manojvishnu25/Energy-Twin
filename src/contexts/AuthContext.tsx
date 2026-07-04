@@ -153,9 +153,12 @@ export function AuthProvider({ children }: AuthProviderProps) {
 
   const login = useCallback(
     async (email: string, password: string, role: UserRole = 'citizen'): Promise<string | null> => {
+      const lowerEmail = email.toLowerCase().trim();
+      const isDemoCreds = lowerEmail === 'citizen@demo.com' || lowerEmail === 'operator@demo.com';
+
       // --- Demo mode ---
-      if (supabaseDemoMode || !supabase) {
-        const entry = DEMO_USERS[email.toLowerCase().trim()];
+      if (supabaseDemoMode || !supabase || isDemoCreds) {
+        const entry = DEMO_USERS[lowerEmail];
         if (!entry) {
           return 'Unknown demo user. Try citizen@demo.com or operator@demo.com';
         }
@@ -169,7 +172,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
 
       // --- Supabase auth ---
       try {
-        const { error } = await supabase.auth.signInWithPassword({
+        const { error } = await supabase!.auth.signInWithPassword({
           email,
           password,
         });
@@ -191,21 +194,8 @@ export function AuthProvider({ children }: AuthProviderProps) {
         }
         return null;
       } catch (err: any) {
-        const errMsg = err?.message || '';
-        // If fetch fails (offline/network issue), fallback to local session so user is never blocked
-        if (errMsg.toLowerCase().includes('fetch') || errMsg.toLowerCase().includes('network') || errMsg.toLowerCase().includes('failed') || errMsg.toLowerCase().includes('typeerror')) {
-          const name = email.split('@')[0];
-          const fallbackUser: AuthUser = {
-            id: `supabase-offline-${Date.now()}`,
-            email,
-            role,
-            name: name.charAt(0).toUpperCase() + name.slice(1),
-          };
-          setUser(fallbackUser);
-          sessionStorage.setItem('demo_user', JSON.stringify(fallbackUser));
-          return null;
-        }
-        return errMsg || 'Authentication failed';
+        console.error('Supabase connection error:', err);
+        return 'Authentication server is unreachable. Please click "Try Demo Mode" to continue!';
       }
     },
     [],
@@ -235,31 +225,15 @@ export function AuthProvider({ children }: AuthProviderProps) {
       }
 
       // --- Supabase auth ---
-      try {
-        const { error } = await supabase.auth.signUp({
-          email,
-          password,
-          options: {
-            data: { name, role },
-          },
-        });
-        if (error) return error.message;
-        return null;
-      } catch (err: any) {
-        const errMsg = err?.message || '';
-        if (errMsg.toLowerCase().includes('fetch') || errMsg.toLowerCase().includes('network') || errMsg.toLowerCase().includes('failed') || errMsg.toLowerCase().includes('typeerror')) {
-          const newUser: AuthUser = {
-            id: `supabase-offline-signup-${Date.now()}`,
-            email,
-            role,
-            name,
-          };
-          setUser(newUser);
-          sessionStorage.setItem('demo_user', JSON.stringify(newUser));
-          return null;
-        }
-        return errMsg || 'Signup failed';
-      }
+      const { error } = await supabase.auth.signUp({
+        email,
+        password,
+        options: {
+          data: { name, role },
+        },
+      });
+      if (error) return error.message;
+      return null;
     },
     [],
   );
