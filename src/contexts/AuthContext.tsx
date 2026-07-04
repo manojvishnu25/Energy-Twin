@@ -193,7 +193,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
       } catch (err: any) {
         const errMsg = err?.message || '';
         // If fetch fails (offline/network issue), fallback to local session so user is never blocked
-        if (errMsg.toLowerCase().includes('fetch') || errMsg.toLowerCase().includes('network') || errMsg.toLowerCase().includes('failed')) {
+        if (errMsg.toLowerCase().includes('fetch') || errMsg.toLowerCase().includes('network') || errMsg.toLowerCase().includes('failed') || errMsg.toLowerCase().includes('typeerror')) {
           const name = email.split('@')[0];
           const fallbackUser: AuthUser = {
             id: `supabase-offline-${Date.now()}`,
@@ -247,7 +247,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
         return null;
       } catch (err: any) {
         const errMsg = err?.message || '';
-        if (errMsg.toLowerCase().includes('fetch') || errMsg.toLowerCase().includes('network') || errMsg.toLowerCase().includes('failed')) {
+        if (errMsg.toLowerCase().includes('fetch') || errMsg.toLowerCase().includes('network') || errMsg.toLowerCase().includes('failed') || errMsg.toLowerCase().includes('typeerror')) {
           const newUser: AuthUser = {
             id: `supabase-offline-signup-${Date.now()}`,
             email,
